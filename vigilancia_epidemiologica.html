@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vigilancia Epidemiológica — Buscador de Artículos Científicos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --border2: #444c56;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #6e7681;
+    --accent: #58a6ff;
+    --accent2: #1f6feb;
+    --green: #3fb950;
+    --green-bg: #0d2119;
+    --amber: #d29922;
+    --amber-bg: #2d1f06;
+    --red: #f85149;
+    --red-bg: #2d0f0f;
+    --teal: #39d353;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+  /* Layout */
+  .shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+  .main { padding: 28px 32px; overflow-y: auto; }
+
+  /* Sidebar */
+  .logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .logo-mark { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+  .logo-name { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .logo-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .nav { padding: 12px 0; flex: 1; }
+  .nav-section { padding: 6px 20px 4px; font-family: var(--mono); font-size: 10px; color: var(--text3); letter-spacing: .1em; text-transform: uppercase; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 20px; cursor: pointer; color: var(--text2); font-size: 13px; transition: all .15s; border-left: 2px solid transparent; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(88,166,255,.08); color: var(--accent); border-left-color: var(--accent); }
+  .nav-icon { width: 16px; height: 16px; opacity: .7; flex-shrink: 0; }
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); }
+  .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 5px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Page header */
+  .page-hdr { margin-bottom: 24px; }
+  .page-title { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--text2); }
+  .page-sub a { color: var(--accent); text-decoration: none; }
+  .page-sub a:hover { text-decoration: underline; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+  .card-title { font-family: var(--mono); font-size: 11px; color: var(--text3); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 14px; }
+
+  /* Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 4px 11px; border-radius: 20px; font-size: 11px; cursor: pointer; border: 1px solid var(--border2); background: var(--surface2); color: var(--text2); transition: all .15s; font-family: var(--mono); }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  .chip.on { background: rgba(88,166,255,.12); color: var(--accent); border-color: var(--accent); }
+  .chip.new { border-color: rgba(63,185,80,.4); }
+  .chip.new.on { background: rgba(63,185,80,.1); color: var(--green); border-color: var(--green); }
+
+  /* Form elements */
+  label.lbl { font-size: 11px; color: var(--text3); font-family: var(--mono); letter-spacing: .05em; display: block; margin-bottom: 5px; }
+  input[type=text], input[type=date], input[type=time], select, textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font-family: var(--sans); font-size: 13px; padding: 8px 11px;
+    outline: none; transition: border-color .15s;
+  }
+  input[type=text]:focus, input[type=date]:focus, input[type=time]:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 56px; }
+  select option { background: var(--surface2); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .fld { margin-bottom: 14px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid; transition: all .15s; font-family: var(--sans); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-primary { background: var(--accent2); border-color: var(--accent); color: #fff; width: 100%; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent); }
+  .btn-ghost { background: transparent; border-color: var(--border2); color: var(--text2); }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .btn-green { background: rgba(63,185,80,.15); border-color: rgba(63,185,80,.4); color: var(--green); }
+  .btn-green:hover { background: rgba(63,185,80,.25); }
+  .btn-red { background: rgba(248,81,73,.1); border-color: rgba(248,81,73,.3); color: var(--red); font-size: 11px; padding: 5px 10px; }
+  .btn-red:hover { background: rgba(248,81,73,.2); }
+
+  /* Results */
+  .art-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px; transition: border-color .15s; }
+  .art-card:hover { border-color: var(--border2); }
+  .art-title { font-size: 13px; font-weight: 500; line-height: 1.5; margin-bottom: 8px; }
+  .art-title a { color: var(--accent); text-decoration: none; }
+  .art-title a:hover { text-decoration: underline; }
+  .art-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .badge { padding: 2px 8px; border-radius: 12px; font-size: 10px; font-family: var(--mono); }
+  .b-blue { background: rgba(88,166,255,.12); color: var(--accent); border: 1px solid rgba(88,166,255,.3); }
+  .b-green { background: rgba(63,185,80,.1); color: var(--green); border: 1px solid rgba(63,185,80,.3); }
+  .b-amber { background: rgba(210,153,34,.1); color: var(--amber); border: 1px solid rgba(210,153,34,.3); }
+  .b-red { background: rgba(248,81,73,.1); color: var(--red); border: 1px solid rgba(248,81,73,.3); }
+  .b-grey { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+  .doi-line { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-bottom: 8px; word-break: break-all; }
+  .doi-line a { color: var(--accent); }
+  details summary { font-family: var(--mono); font-size: 10px; color: var(--text3); cursor: pointer; padding: 5px 0; letter-spacing: .05em; }
+  details summary:hover { color: var(--text2); }
+  .sec-box { margin-top: 6px; padding: 10px 13px; border-radius: 6px; font-size: 12px; line-height: 1.65; }
+  .sec-neutral { background: var(--surface2); border: 1px solid var(--border); color: var(--text2); }
+  .sec-green { background: var(--green-bg); border: 1px solid rgba(63,185,80,.25); color: #7ee787; }
+  .sec-amber { background: var(--amber-bg); border: 1px solid rgba(210,153,34,.25); color: #e3b341; }
+
+  /* Scheduler */
+  .sched-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; }
+  .sched-info { flex: 1; }
+  .sched-name { font-weight: 500; font-size: 13px; }
+  .sched-meta { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+  .toggle { position: relative; width: 38px; height: 21px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track { position: absolute; inset: 0; background: var(--surface2); border: 1px solid var(--border2); border-radius: 21px; cursor: pointer; transition: .2s; }
+  .toggle-track::before { content: ''; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px; background: var(--text3); border-radius: 50%; transition: .2s; }
+  .toggle input:checked + .toggle-track { background: rgba(88,166,255,.2); border-color: var(--accent); }
+  .toggle input:checked + .toggle-track::before { transform: translateX(17px); background: var(--accent); }
+
+  /* History */
+  .hist-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .hist-row:last-child { border-bottom: none; }
+  .hdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .hdot-ok { background: var(--green); }
+  .hdot-run { background: var(--amber); animation: pulse 1s infinite; }
+  .hdot-err { background: var(--red); }
+  .hist-name { font-weight: 500; flex: 1; }
+  .hist-time { color: var(--text3); font-family: var(--mono); font-size: 10px; }
+
+  /* Metrics */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; text-align: center; }
+  .metric-val { font-size: 28px; font-weight: 600; font-family: var(--mono); color: var(--accent); }
+  .metric-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* Loader */
+  .loader { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .dots { display: inline-flex; gap: 5px; margin-bottom: 10px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: bk 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes bk { 0%,80%,100%{transform:scale(.5);opacity:.3}40%{transform:scale(1);opacity:1} }
+  .loader-text { font-family: var(--mono); font-size: 11px; }
+
+  /* Empty */
+  .empty { text-align: center; padding: 48px 20px; color: var(--text3); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-title { font-size: 14px; font-weight: 500; color: var(--text2); margin-bottom: 4px; }
+  .empty-sub { font-size: 12px; }
+
+  /* API key notice */
+  .api-notice { background: var(--amber-bg); border: 1px solid rgba(210,153,34,.3); border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 12px; color: #e3b341; }
+  .api-notice strong { color: var(--amber); }
+  .api-key-row { display: flex; gap: 8px; margin-top: 10px; }
+  .api-key-row input { font-family: var(--mono); font-size: 12px; flex: 1; }
+
+  /* Results header */
+  .results-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .results-count { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+  /* Separators */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  /* Next badge */
+  .next-run { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; background: var(--green-bg); border: 1px solid rgba(63,185,80,.3); border-radius: 12px; font-family: var(--mono); font-size: 10px; color: var(--green); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* Responsive hint */
+  @media (max-width: 800px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; }
+    .main { padding: 16px; }
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">SisVigiEpi v2.0</div>
+      <div class="logo-name">Vigilancia Epidemiológica</div>
+      <div class="logo-sub">PubMed · IA · APA 7</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Búsqueda</div>
+      <div class="nav-item active" onclick="goPanel('search')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Búsqueda manual
+      </div>
+      <div class="nav-item" onclick="goPanel('scheduler')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Búsqueda diaria
+      </div>
+      <div class="nav-section" style="margin-top:8px">Revisión</div>
+      <div class="nav-item" onclick="goPanel('history')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Historial
+      </div>
+      <div class="nav-item" onclick="goPanel('config')">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Configuración
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="status-dot"></span>PubMed API activa
+      <div id="nextRunBadge" style="margin-top:6px"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- PANEL: SEARCH -->
+    <div class="panel active" id="panel-search">
+      <div class="page-hdr">
+        <div class="page-title">Búsqueda de artículos</div>
+        <div class="page-sub">Fuente: <a href="https://pubmed.ncbi.nlm.nih.gov" target="_blank">PubMed / MEDLINE</a> (NLM · NIH) · Análisis con IA · Formato APA 7.ª ed.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Áreas temáticas</div>
+        <div class="chips" id="topicsGrid">
+          <span class="chip on" data-q="epidemiology surveillance">Vigilancia epidemiológica</span>
+          <span class="chip on" data-q="preventive medicine public health">Medicina preventiva</span>
+          <span class="chip" data-q="infectious disease outbreak">Enfermedades infecciosas</span>
+          <span class="chip" data-q="clinical diagnosis treatment">Diagnóstico y tratamiento</span>
+          <span class="chip" data-q="vaccine immunization">Vacunación</span>
+          <span class="chip" data-q="chronic disease NCD">Enfermedades crónicas</span>
+          <span class="chip" data-q="antimicrobial resistance">Resistencia antimicrobiana</span>
+          <span class="chip" data-q="mental health depression">Salud mental</span>
+          <span class="chip" data-q="nutrition food safety">Nutrición</span>
+          <span class="chip" data-q="environmental health">Salud ambiental</span>
+          <span class="chip new on" data-q="public health intervention community health program">Intervenciones en salud pública</span>
+          <span class="chip new" data-q="health promotion disease prevention population">Promoción de la salud</span>
+          <span class="chip new" data-q="screening early detection program effectiveness">Programas de tamizaje</span>
+          <span class="chip new" data-q="health policy implementation evaluation">Políticas de salud</span>
+          <span class="chip new" data-q="community based intervention social determinants">Determinantes sociales</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Parámetros de búsqueda</div>
+        <div class="fld">
+          <label class="lbl">Término adicional (opcional)</label>
+          <textarea id="customQ" placeholder="Ej: dengue México 2024, resistencia antibióticos, brote influenza..."></textarea>
+        </div>
+        <div class="grid2">
+          <div class="fld"><label class="lbl">Fecha inicio</label><input type="date" id="dateFrom"/></div>
+          <div class="fld"><label class="lbl">Fecha término</label><input type="date" id="dateTo"/></div>
+        </div>
+        <div class="grid3">
+          <div class="fld"><label class="lbl">Idioma</label>
+            <select id="lang"><option value="all">Todos</option><option value="english">Inglés</option><option value="spanish">Español</option></select>
+          </div>
+          <div class="fld"><label class="lbl">Máx. artículos</label>
+            <select id="maxR"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+          </div>
+          <div class="fld"><label class="lbl">Ordenar por</label>
+            <select id="sortBy"><option value="relevance">Relevancia</option><option value="pub_date">Fecha</option></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="searchBtn" onclick="runSearch()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Buscar artículos
+        </button>
+      </div>
+
+      <div id="resultsArea">
+        <div class="empty">
+          <div class="empty-icon">🔬</div>
+          <div class="empty-title">Listo para buscar</div>
+          <div class="empty-sub">Selecciona temas, configura fechas y presiona buscar</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL: SCHEDULER -->
+    <div class="panel" id="panel-scheduler">
+      <div class="page-hdr">
+        <div class="page-title">Búsqueda diaria automática</div>
+        <div class="page-sub">Programa perfiles de búsqueda con frecuencia diaria, semanal o mensual</div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="metric-val" id="m-active">0</div><div class="metric-lbl">Búsquedas activas</div></div>
+        <div class="metric"><div class="metric-val" id="m-total">0</div><div class="metric-lbl">Ejecuciones</div></div>
+        <div class="metric"><div class="metric-val" id="m-arts">0</div><div class="metric-lbl">Artículos recuperados</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Nuevo perfil de búsqueda</div>
+        <div class="grid2">
+          <div class="fld"><label class="lbl">Nombre del perfil</label><input type="text" id="sName" placeholder="Ej: Vigilancia dengue México"/></div>
+          <div class="fld"><label class="lbl">Frecuencia</label>
+            <select id="sFreq"><option value="daily">Diaria (cada 24h)</option><option value="weekly">Semanal (lunes)</option><option value="monthly">Mensual (día 1)</option></select>
+          </div>
+        </div>
+        <div class="grid3">
+          <div class="fld"><label class="lbl">Hora</label><input type="time" id="sTime" value="07:00"/></div>
+          <div class="fld"><label class="lbl">Artículos</label><select id="sMax"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+          <div class="fld"><label class="lbl">Idioma</label><select id="sLang"><option value="all">Todos</option><option value="english">Inglés</option><option value="spanish">Español</option></select></div>
+        </div>
+        <div class="fld">
+          <label class="lbl">Temas para este perfil</label>
+          <div class="chips" id="sTopics">
+            <span class="chip on" data-q="epidemiology surveillance">Vigilancia epidemiológica</span>
+            <span class="chip" data-q="preventive medicine public health">Medicina preventiva</span>
+            <span class="chip" data-q="infectious disease outbreak">Enfermedades infecciosas</span>
+            <span class="chip" data-q="clinical diagnosis treatment">Diagnóstico y tratamiento</span>
+            <span class="chip" data-q="vaccine immunization">Vacunación</span>
+            <span class="chip" data-q="antimicrobial resistance">Resistencia antimicrobiana</span>
+            <span class="chip new" data-q="public health intervention community health program">Intervenciones salud pública</span>
+            <span class="chip new" data-q="health promotion disease prevention population">Promoción de la salud</span>
+            <span class="chip new" data-q="screening early detection program effectiveness">Tamizaje</span>
+            <span class="chip new" data-q="health policy implementation evaluation">Políticas de salud</span>
+            <span class="chip new" data-q="community based intervention social determinants">Determinantes sociales</span>
+          </div>
+        </div>
+        <div class="fld"><label class="lbl">Término adicional</label><input type="text" id="sCustom" placeholder="Ej: México, América Latina, dengue..."/></div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-green" style="flex:1" onclick="addSchedule()">+ Agregar perfil</button>
+          <button class="btn btn-primary" style="flex:1" onclick="runSchedNow()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Ejecutar ahora
+          </button>
+        </div>
+      </div>
+
+      <div id="schedList"><div class="empty"><div class="empty-title">Sin perfiles programados</div><div class="empty-sub">Crea uno arriba</div></div></div>
+    </div>
+
+    <!-- PANEL: HISTORY -->
+    <div class="panel" id="panel-history">
+      <div class="page-hdr">
+        <div class="page-title">Historial de ejecuciones</div>
+        <div class="page-sub">Registro de todas las búsquedas realizadas en esta sesión</div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+        <button class="btn btn-ghost" onclick="histData=[];renderHistory();updateMetrics()">Limpiar historial</button>
+      </div>
+      <div id="histList"><div class="empty"><div class="empty-title">Sin registros</div><div class="empty-sub">Las búsquedas aparecerán aquí</div></div></div>
+    </div>
+
+    <!-- PANEL: CONFIG -->
+    <div class="panel" id="panel-config">
+      <div class="page-hdr">
+        <div class="page-title">Configuración</div>
+        <div class="page-sub">API key de Anthropic necesaria para el análisis con IA</div>
+      </div>
+      <div class="api-notice">
+        <strong>⚠ Clave de API de Anthropic requerida</strong><br>
+        Para el análisis de resumen, validez y sesgos con IA necesitas una API key de Anthropic. Obtén la tuya en <a href="https://console.anthropic.com" target="_blank" style="color:var(--amber)">console.anthropic.com</a>. La clave se guarda solo en tu navegador (localStorage) y nunca se envía a ningún servidor externo.
+        <div class="api-key-row">
+          <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..."/>
+          <button class="btn btn-ghost" onclick="saveKey()">Guardar</button>
+          <button class="btn btn-ghost" onclick="clearKey()">Borrar</button>
+        </div>
+        <div id="keyStatus" style="margin-top:8px;font-size:11px;font-family:var(--mono)"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Fuentes y referencias</div>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:8px">National Library of Medicine (NLM). (2025). <em>PubMed/MEDLINE database</em>. National Institutes of Health. <a href="https://pubmed.ncbi.nlm.nih.gov" target="_blank" style="color:var(--accent)">https://pubmed.ncbi.nlm.nih.gov/</a></p>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:8px">NCBI. (2025). <em>Entrez Programming Utilities (E-utilities)</em>. <a href="https://www.ncbi.nlm.nih.gov/books/NBK25499/" target="_blank" style="color:var(--accent)">https://www.ncbi.nlm.nih.gov/books/NBK25499/</a></p>
+        <p style="font-size:12px;color:var(--text2)">Anthropic. (2025). <em>Claude API documentation</em>. <a href="https://docs.anthropic.com" target="_blank" style="color:var(--accent)">https://docs.anthropic.com</a></p>
+      </div>
+      <div class="card">
+        <div class="card-title">Acerca de la aplicación</div>
+        <p style="font-size:12px;color:var(--text2)">SisVigiEpi v2.0 — Sistema de Vigilancia Epidemiológica. Búsqueda automatizada en PubMed/MEDLINE con análisis asistido por IA (Claude, Anthropic). Referencias en formato APA 7.ª edición. Uso exclusivamente local — ningún dato se almacena en servidores externos.</p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────
+const schedules = [];
+const histData = [];
+const timers = {};
+let totalArts = 0;
+
+// ─── INIT ─────────────────────────────────────────────────
+(function init() {
+  const t = new Date(), ma = new Date(t);
+  ma.setMonth(ma.getMonth() - 1);
+  document.getElementById('dateFrom').value = fmt(ma);
+  document.getElementById('dateTo').value = fmt(t);
+  document.querySelectorAll('.chips .chip').forEach(c => c.addEventListener('click', () => c.classList.toggle('on')));
+  loadKeyStatus();
+  setInterval(updateNextBadge, 60000);
+})();
+
+// ─── HELPERS ──────────────────────────────────────────────
+function fmt(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmtPM(s) { if(!s) return ''; const [y,m,d]=s.split('-'); return `${y}/${m}/${d}`; }
+function activeTopics(gridId) { return Array.from(document.getElementById(gridId).querySelectorAll('.chip.on')).map(c=>c.dataset.q).join(' OR '); }
+function getKey() { return localStorage.getItem('anthropic_api_key') || ''; }
+function saveKey() { const k=document.getElementById('apiKeyInput').value.trim(); if(k){localStorage.setItem('anthropic_api_key',k);} loadKeyStatus(); }
+function clearKey() { localStorage.removeItem('anthropic_api_key'); document.getElementById('apiKeyInput').value=''; loadKeyStatus(); }
+function loadKeyStatus() {
+  const k=getKey(), el=document.getElementById('keyStatus');
+  if(k) { el.textContent='✓ Clave configurada: '+k.substring(0,12)+'...'; el.style.color='var(--green)'; document.getElementById('apiKeyInput').value=k; }
+  else { el.textContent='Sin clave — el análisis IA no estará disponible'; el.style.color='var(--amber)'; }
+}
+function goPanel(name) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+function calcNextRun(freq, timeStr) {
+  const [h,m]=timeStr.split(':').map(Number);
+  const now=new Date(), run=new Date(); run.setHours(h,m,0,0);
+  if(freq==='daily'){if(run<=now)run.setDate(run.getDate()+1);}
+  else if(freq==='weekly'){const diff=(1-run.getDay()+7)%7||7;run.setDate(run.getDate()+diff);}
+  else{run.setMonth(run.getMonth()+1);run.setDate(1);}
+  return run.getTime();
+}
+function updateMetrics() {
+  document.getElementById('m-active').textContent=schedules.filter(s=>s.on).length;
+  document.getElementById('m-total').textContent=histData.length;
+  document.getElementById('m-arts').textContent=totalArts;
+}
+function updateNextBadge() {
+  const en=schedules.filter(s=>s.on);
+  const el=document.getElementById('nextRunBadge');
+  if(!en.length){el.innerHTML='';return;}
+  const nx=en.sort((a,b)=>a.next-b.next)[0];
+  const diff=Math.max(0,Math.round((nx.next-Date.now())/60000));
+  const txt=diff<60?`${diff}min`:diff<1440?`${Math.round(diff/60)}h`:`${Math.round(diff/1440)}d`;
+  el.innerHTML=`<span class="next-run">⏱ próxima: ${txt}</span>`;
+}
+
+// ─── PUBMED FETCH ─────────────────────────────────────────
+async function fetchArticles(topicsQ, custom, dateFrom, dateTo, lang, maxR, sort) {
+  let q = topicsQ || '';
+  if(custom) q = q ? `(${q}) AND (${custom})` : custom;
+  if(lang !== 'all') q += ` AND ${lang}[lang]`;
+  let dateF = '';
+  if(dateFrom && dateTo) dateF = `&datetype=pdat&mindate=${fmtPM(dateFrom)}&maxdate=${fmtPM(dateTo)}`;
+  const sr = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=${encodeURIComponent(q)}&retmax=${maxR}&sort=${sort}&retmode=json${dateF}`);
+  const sd = await sr.json();
+  const ids = sd.esearchresult?.idlist || [];
+  if(!ids.length) return [];
+  const fr = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${ids.join(',')}&retmode=xml`);
+  const xml = await fr.text();
+  const doc = new DOMParser().parseFromString(xml,'text/xml');
+  const raw = Array.from(doc.querySelectorAll('PubmedArticle')).map(art => {
+    const g = tag => art.querySelector(tag)?.textContent?.trim()||'';
+    const doi = (() => { for(const id of art.querySelectorAll('ArticleId')) if(id.getAttribute('IdType')==='doi') return id.textContent.trim(); return ''; })();
+    const authors = (() => { const au=art.querySelectorAll('Author'); const ns=Array.from(au).slice(0,3).map(a=>{const ln=a.querySelector('LastName')?.textContent||'';const i=a.querySelector('Initials')?.textContent||'';return ln?`${ln}, ${i}.`:'';}).filter(Boolean); if(au.length>3)ns.push('et al.'); return ns.join(', '); })();
+    return { title:g('ArticleTitle'), abs:g('AbstractText'), year:g('PubDate Year')||g('MedlineDate')?.split(' ')[0]||'', journal:g('ISOAbbreviation')||g('Title'), pmid:g('PMID'), doi, authors, pubType:g('PublicationType')||'Article' };
+  }).filter(a=>a.title);
+  if(!raw.length) return [];
+  const key = getKey();
+  let aiMap = {};
+  if(key) {
+    try {
+      const aiR = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,messages:[{role:'user',content:`Eres experto en epidemiología y salud pública. Para cada artículo devuelve SOLO un JSON array con: pmid, resumen (español, 3-4 oraciones: objetivo+métodos+hallazgos), validez (diseño, nivel evidencia, relevancia epidemiológica), sesgos (tipos identificados y limitaciones), relevancia ("muy alta"|"alta"|"moderada"|"baja"). Artículos: ${JSON.stringify(raw.map(a=>({pmid:a.pmid,titulo:a.title,abs:a.abs?.substring(0,500),tipo:a.pubType})))}. Solo JSON puro, sin markdown ni texto adicional.`}]})
+      });
+      const ad = await aiR.json();
+      const txt = ad.content?.find(b=>b.type==='text')?.text||'[]';
+      JSON.parse(txt.replace(/```json|```/g,'').trim()).forEach(a=>{ if(a.pmid) aiMap[a.pmid]=a; });
+    } catch(e) { console.warn('AI analysis failed',e); }
+  }
+  return raw.map(a=>({...a,ai:aiMap[a.pmid]||{}}));
+}
+
+// ─── BUILD ARTICLE CARD HTML ──────────────────────────────
+function buildCard(art) {
+  const ai=art.ai||{};
+  const url=art.doi?`https://doi.org/${art.doi}`:`https://pubmed.ncbi.nlm.nih.gov/${art.pmid}/`;
+  const doiLabel=art.doi?`https://doi.org/${art.doi}`:`PMID: ${art.pmid}`;
+  const relBadge={'muy alta':'b-red','alta':'b-amber','moderada':'b-blue','baja':'b-grey'}[ai.relevancia?.toLowerCase()]||'b-grey';
+  const apa=`${art.authors||'Autor desconocido'} (${art.year||'s.f.'}). ${art.title}. <em>${art.journal||''}</em>. ${url}`;
+  return `<div class="art-card">
+    <div class="art-title"><a href="${url}" target="_blank">${art.title}</a></div>
+    <div class="art-meta">
+      <span class="badge b-grey">${art.year||'s.f.'}</span>
+      <span class="badge b-blue">${art.pubType}</span>
+      ${ai.relevancia?`<span class="badge ${relBadge}">Relevancia: ${ai.relevancia}</span>`:''}
+      ${!getKey()?'<span class="badge b-amber">Sin análisis IA — configura API key</span>':''}
+    </div>
+    <div class="doi-line">DOI/URL: <a href="${url}" target="_blank">${doiLabel}</a></div>
+    <details><summary>▸ RESUMEN Y ANÁLISIS DEL CONTENIDO</summary><div class="sec-box sec-neutral">${ai.resumen||art.abs||'Abstract no disponible. Configura tu API key de Anthropic para análisis en español.'}</div></details>
+    <details><summary>▸ VALIDEZ DEL ESTUDIO</summary><div class="sec-box sec-green">${ai.validez||'Configura tu API key de Anthropic para el análisis de validez.'}</div></details>
+    <details><summary>▸ ANÁLISIS DE SESGOS Y LIMITACIONES</summary><div class="sec-box sec-amber">${ai.sesgos||'Configura tu API key de Anthropic para el análisis de sesgos.'}</div></details>
+    <details><summary>▸ REFERENCIA APA 7</summary><div class="sec-box sec-neutral" style="font-size:11px;font-family:var(--mono)">${apa}</div></details>
+  </div>`;
+}
+
+// ─── SEARCH ───────────────────────────────────────────────
+async function runSearch() {
+  const btn=document.getElementById('searchBtn');
+  const area=document.getElementById('resultsArea');
+  const topics=activeTopics('topicsGrid');
+  const custom=document.getElementById('customQ').value.trim();
+  const dateFrom=document.getElementById('dateFrom').value;
+  const dateTo=document.getElementById('dateTo').value;
+  const lang=document.getElementById('lang').value;
+  const maxR=parseInt(document.getElementById('maxR').value);
+  const sort=document.getElementById('sortBy').value;
+  if(!topics&&!custom){area.innerHTML='<div class="empty"><div class="empty-title">Selecciona al menos un tema</div></div>';return;}
+  btn.disabled=true;
+  btn.innerHTML='<div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div> Buscando...';
+  area.innerHTML='<div class="loader"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><div class="loader-text">Consultando PubMed...</div></div>';
+  try {
+    const arts=await fetchArticles(topics,custom,dateFrom,dateTo,lang,maxR,sort);
+    if(!arts.length){area.innerHTML='<div class="empty"><div class="empty-title">Sin resultados</div><div class="empty-sub">Amplía el período o ajusta los temas</div></div>';}
+    else{
+      area.innerHTML=`<div class="results-hdr"><div class="results-count">${arts.length} artículos · ${dateFrom||'—'} → ${dateTo||'hoy'}</div></div>`+arts.map(buildCard).join('');
+      totalArts+=arts.length;updateMetrics();
+    }
+  } catch(e){area.innerHTML=`<div class="empty"><div class="empty-title">Error de conexión</div><div class="empty-sub">${e.message}</div></div>`;}
+  btn.disabled=false;
+  btn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg> Buscar artículos';
+}
+
+// ─── SCHEDULER ────────────────────────────────────────────
+function addSchedule() {
+  const name=document.getElementById('sName').value.trim()||'Perfil '+(schedules.length+1);
+  const freq=document.getElementById('sFreq').value;
+  const time=document.getElementById('sTime').value;
+  const maxR=parseInt(document.getElementById('sMax').value);
+  const lang=document.getElementById('sLang').value;
+  const topics=activeTopics('sTopics');
+  const custom=document.getElementById('sCustom').value.trim();
+  if(!topics&&!custom){alert('Selecciona al menos un tema');return;}
+  const s={id:Date.now(),name,freq,time,maxR,lang,topics,custom,on:true,next:calcNextRun(freq,time),lastRun:null};
+  schedules.push(s);
+  setupTimer(s);renderSchedules();updateMetrics();
+  document.getElementById('sName').value='';document.getElementById('sCustom').value='';
+}
+function setupTimer(s) {
+  if(timers[s.id])clearTimeout(timers[s.id]);
+  if(!s.on)return;
+  const delay=s.next-Date.now();
+  if(delay>0&&delay<86400000*8) timers[s.id]=setTimeout(()=>execSchedule(s.id),delay);
+  updateNextBadge();
+}
+async function execSchedule(id) {
+  const s=schedules.find(x=>x.id===id);if(!s||!s.on)return;
+  const h={id:Date.now(),name:s.name,time:new Date().toLocaleString('es-MX'),status:'run',count:0};
+  histData.unshift(h);renderHistory();
+  const arts=await fetchArticles(s.topics,s.custom,null,null,s.lang,s.maxR,'relevance');
+  h.status=arts.length?'ok':'empty';h.count=arts.length;totalArts+=arts.length;
+  s.lastRun=new Date().toLocaleString('es-MX');s.next=calcNextRun(s.freq,s.time);
+  setupTimer(s);renderHistory();renderSchedules();updateMetrics();
+}
+async function runSchedNow() {
+  const topics=activeTopics('sTopics');
+  const custom=document.getElementById('sCustom').value.trim();
+  const maxR=parseInt(document.getElementById('sMax').value);
+  const lang=document.getElementById('sLang').value;
+  if(!topics&&!custom){alert('Selecciona al menos un tema');return;}
+  const name=document.getElementById('sName').value.trim()||'Ejecución manual';
+  const h={id:Date.now(),name,time:new Date().toLocaleString('es-MX'),status:'run',count:0};
+  histData.unshift(h);
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-history').classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  renderHistory();
+  const arts=await fetchArticles(topics,custom,null,null,lang,maxR,'relevance');
+  h.status=arts.length?'ok':'empty';h.count=arts.length;totalArts+=arts.length;
+  renderHistory();updateMetrics();
+  if(arts.length){
+    const el=document.getElementById('hist-detail-'+h.id);
+    if(el)el.innerHTML=arts.map(buildCard).join('');
+  }
+}
+function toggleSchedule(id){
+  const s=schedules.find(x=>x.id===id);if(!s)return;
+  s.on=!s.on;
+  if(s.on){s.next=calcNextRun(s.freq,s.time);setupTimer(s);}else{clearTimeout(timers[id]);}
+  renderSchedules();updateMetrics();updateNextBadge();
+}
+function deleteSchedule(id){
+  clearTimeout(timers[id]);
+  const i=schedules.findIndex(x=>x.id===id);if(i>-1)schedules.splice(i,1);
+  renderSchedules();updateMetrics();updateNextBadge();
+}
+function renderSchedules(){
+  const el=document.getElementById('schedList');
+  if(!schedules.length){el.innerHTML='<div class="empty"><div class="empty-title">Sin perfiles programados</div><div class="empty-sub">Crea uno arriba</div></div>';return;}
+  const fmap={daily:'Diaria',weekly:'Semanal',monthly:'Mensual'};
+  el.innerHTML=schedules.map(s=>{
+    const nx=new Date(s.next).toLocaleString('es-MX',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    return `<div class="sched-card">
+      <div class="sched-info">
+        <div class="sched-name">${s.name}</div>
+        <div class="sched-meta">${fmap[s.freq]} · ${s.time}h · ${s.maxR} artículos · próxima: ${nx}</div>
+        ${s.lastRun?`<div class="sched-meta">Última: ${s.lastRun}</div>`:''}
+      </div>
+      <label class="toggle"><input type="checkbox" ${s.on?'checked':''} onchange="toggleSchedule(${s.id})"><span class="toggle-track"></span></label>
+      <button class="btn btn-red" onclick="deleteSchedule(${s.id})">Eliminar</button>
+    </div>`;
+  }).join('');
+}
+function renderHistory(){
+  const el=document.getElementById('histList');
+  if(!histData.length){el.innerHTML='<div class="empty"><div class="empty-title">Sin registros</div><div class="empty-sub">Las búsquedas aparecerán aquí</div></div>';return;}
+  el.innerHTML=histData.map(h=>`
+    <div class="hist-row">
+      <div class="hdot ${h.status==='ok'?'hdot-ok':h.status==='run'?'hdot-run':'hdot-err'}"></div>
+      <div class="hist-name">${h.name}</div>
+      <div class="hist-time">${h.time}</div>
+      <div style="font-size:11px;color:var(--text3);font-family:var(--mono);min-width:80px;text-align:right">${h.status==='ok'?h.count+' arts':h.status==='run'?'ejecutando...':'sin resultados'}</div>
+    </div>
+    <div id="hist-detail-${h.id}"></div>
+  `).join('');
+}
+</script>
+</body>
+</html>
